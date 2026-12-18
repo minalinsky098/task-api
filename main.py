@@ -13,18 +13,30 @@ curr_id = 3
 
 @app.get("/")
 def root():
+    """
+    Returns the root and endpoints
+    """
     return {"name": "Task API", "version": "1.0", "endpoints": ["/tasks"]}
 
 @app.get("/health")
 def health_check():
+    """
+    Checks the health
+    """
     return {"status" : "ok"}
 
 @app.get("/tasks")
 def fetch_all_tasks():
+    """
+    Fetches all the tasks
+    """
     return {"tasks" : tasks}
 
 @app.get("/tasks/{task_id}")
 def fetch_task_by_id(task_id: int):
+    """
+    Fetches the task by id
+    """
     try:
         match = [task for task in tasks if task["id"] == task_id]
         return match[0]
@@ -33,6 +45,9 @@ def fetch_task_by_id(task_id: int):
     
 @app.post("/tasks")
 def create_tasks(task: dict):
+    """
+    Create tasks
+    """
     title = task.get("title")
     if not title or not isinstance(title, str):
         return JSONResponse(status_code= 400, content={"error" : "Bad Request"})
@@ -44,6 +59,9 @@ def create_tasks(task: dict):
 
 @app.put("/tasks/{task_id}")
 def update_tasks(task_id: int, new_task: dict):
+    """
+    Update tasks
+    """
     title = new_task.get("title")
     done = new_task.get("done")
     if ("title" not in new_task and "done" not in new_task) \
@@ -60,6 +78,9 @@ def update_tasks(task_id: int, new_task: dict):
 
 @app.delete("/tasks/{task_id}")
 def delete_task(task_id: int):
+    """
+    Delete tasks
+    """
     task = fetch_task_by_id(task_id)
     if isinstance(task, JSONResponse):
         return task

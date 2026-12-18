@@ -42,3 +42,27 @@ def create_tasks(task: dict):
     tasks.append(new_task)
     return JSONResponse(status_code= 201, content= new_task)
 
+@app.put("/tasks/{task_id}")
+def update_tasks(task_id: int, new_task: dict):
+    title = new_task.get("title")
+    done = new_task.get("done")
+    if ("title" not in new_task and "done" not in new_task) \
+            or ("title" in new_task and (not isinstance(title, str) or not title.strip())) \
+            or ("done" in new_task and not isinstance(done, bool)):
+        return JSONResponse(status_code=400, content={"error": "Bad Request"})
+    for task in tasks:
+        if task["id"] == task_id:
+            task["title"] = new_task.get("title", task["title"])
+            task["done"] = new_task.get("done", task["done"])
+            return JSONResponse(status_code= 200, content=task)
+    
+    return JSONResponse(status_code= 404, content={"error" : f"Task {task_id} is not found"})
+
+@app.delete("/tasks/{task_id}")
+def delete_task(task_id: int):
+    task = fetch_task_by_id(task_id)
+    if isinstance(task, JSONResponse):
+        return task
+    
+    tasks.remove(task)
+    return JSONResponse(status_code= 204, content= {})

@@ -9,6 +9,7 @@ tasks: list[dict] = [
     {"id": 3, "title": "code overnight", "done": True}
     ]
 
+curr_id = 3
 
 @app.get("/")
 def root():
@@ -29,4 +30,15 @@ def fetch_task_by_id(task_id: int):
         return match[0]
     except IndexError:
         return JSONResponse(status_code= 404, content={"error" : f"Task {task_id} is not found"})
+    
+@app.post("/tasks")
+def create_tasks(task: dict):
+    title = task.get("title")
+    if not title or not isinstance(title, str):
+        return JSONResponse(status_code= 400, content={"error" : "Bad Request"})
+    global curr_id 
+    curr_id += 1
+    new_task = {"id": curr_id, "title": title , "done": False}
+    tasks.append(new_task)
+    return JSONResponse(status_code= 201, content= new_task)
 

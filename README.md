@@ -1,6 +1,6 @@
 # Task API
 
-A small to-do list API built with FastAPI for the FlyRank Backend AI Engineering track (Week 2, BE-01). It supports full CRUD on tasks. Tasks live in memory, so they reset every time the server restarts.
+A small to-do list API built with FastAPI for the FlyRank Backend AI Engineering track (BE-01 and BE-02). It supports full CRUD on tasks, which are stored in SQLite, so they survive a server restart.
 
 ## Run it
 
@@ -11,6 +11,22 @@ uv run fastapi dev main.py
 ```
 
 `uv run` creates the virtual environment and installs the pinned dependencies from `uv.lock` the first time, then starts the server at <http://localhost:8000>. Interactive docs are at <http://localhost:8000/docs>.
+
+## Database
+
+Tasks are stored in SQLite. I chose it because it needs no separate server or installation: the whole database is one file, and Python supports it out of the box.
+
+The file is `tasks.db`, in the project folder. The app creates it on the first start, along with the `tasks` table, and adds three example tasks if the table is empty. It's in `.gitignore`, so every clone starts with its own database.
+
+All the SQL is in `database.py`. For example, this query lists the completed tasks:
+
+```sql
+SELECT * FROM tasks WHERE done = 1;
+```
+
+Here are the queries I ran in DB Browser for SQLite:
+
+![Five SQL queries and their results in DB Browser for SQLite](docs/database.png)
 
 ## Endpoints
 

@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, Response
+from database import init_db
 
 app = FastAPI()
 
@@ -10,6 +11,8 @@ tasks: list[dict] = [
     ]
 
 curr_id = 3
+
+init_db()
 
 @app.get("/")
 def root():

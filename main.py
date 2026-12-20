@@ -1,16 +1,8 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, Response
-from database import init_db, get_db_tasks, get_db_tasks_by_id, create_db_task
+from database import init_db, get_db_tasks, get_db_tasks_by_id, create_db_task, update_db_task, delete_db_task
 
 app = FastAPI()
-
-tasks: list[dict] = [
-    {"id": 1, "title": "clean house", "done": False},
-    {"id": 2, "title": "wash dishes", "done": True},
-    {"id": 3, "title": "code overnight", "done": True}
-    ]
-
-curr_id = 3
 
 init_db()
 
@@ -64,22 +56,15 @@ def update_tasks(task_id: int, new_task: dict):
             or ("title" in new_task and (not isinstance(title, str) or not title.strip())) \
             or ("done" in new_task and not isinstance(done, bool)):
         return JSONResponse(status_code=400, content={"error": "Bad Request"})
-    for task in tasks:
-        if task["id"] == task_id:
-            task["title"] = new_task.get("title", task["title"])
-            task["done"] = new_task.get("done", task["done"])
-            return JSONResponse(status_code= 200, content=task)
     
-    return JSONResponse(status_code= 404, content={"error" : f"Task {task_id} is not found"})
+    row = update_db_task(task_id, new_task)
+    return JSONResponse(status_code= 200, content=row) if row else JSONResponse(status_code= 404, content={"error" : f"Task {task_id} is not found"})
 
 @app.delete("/tasks/{task_id}")
 def delete_task(task_id: int):
     """
     Delete tasks
     """
-    task = fetch_task_by_id(task_id)
-    if isinstance(task, JSONResponse):
-        return task
-    
-    tasks.remove(task)
+    if delete_db_task(task_id) is None:
+        return JSONResponse(status_code= 404, content={"error" : f"Task {task_id} is not found"})
     return Response(status_code= 204)

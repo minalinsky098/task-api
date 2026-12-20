@@ -22,6 +22,25 @@ def init_db():
         )
     conn.commit()
     conn.close()
+    
+def delete_db_task(task_id: int):
+    conn = get_db_connection()
+    row = conn.execute("DELETE FROM tasks WHERE id = ? RETURNING *", (task_id,)).fetchone()
+    conn.commit()
+    conn.close()
+    return return_tasks([row])[0] if row else None
+     
+def update_db_task(task_id: int, task: dict):
+    conn = get_db_connection()
+    row = conn.execute("""
+                       UPDATE tasks
+                       SET title = COALESCE(?, title), done = COALESCE(?, done)
+                       WHERE id = ?
+                       RETURNING *
+                       """, (task.get("title"), task.get("done"), task_id)).fetchone()
+    conn.commit()
+    conn.close()
+    return return_tasks([row])[0] if row else None
 
 def create_db_task(task:dict):
     conn = get_db_connection()

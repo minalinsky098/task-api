@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, Response
-from database import init_db
+from database import init_db, get_db_tasks, get_db_tasks_by_id
 
 app = FastAPI()
 
@@ -33,19 +33,16 @@ def fetch_all_tasks():
     """
     Fetches all the tasks
     """
-    return {"tasks" : tasks}
+    return {"tasks" : get_db_tasks()}
 
 @app.get("/tasks/{task_id}")
 def fetch_task_by_id(task_id: int):
     """
     Fetches the task by id
     """
-    try:
-        match = [task for task in tasks if task["id"] == task_id]
-        return match[0]
-    except IndexError:
-        return JSONResponse(status_code= 404, content={"error" : f"Task {task_id} is not found"})
-    
+    task = get_db_tasks_by_id(task_id)
+    return task if task else JSONResponse(status_code= 404, content={"error" : f"Task {task_id} is not found"})
+
 @app.post("/tasks")
 def create_tasks(task: dict):
     """

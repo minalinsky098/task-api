@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 app = FastAPI()
 
@@ -49,7 +49,7 @@ def create_tasks(task: dict):
     Create tasks
     """
     title = task.get("title")
-    if not title or not isinstance(title, str):
+    if not isinstance(title, str) or not title.strip():
         return JSONResponse(status_code= 400, content={"error" : "Bad Request"})
     global curr_id 
     curr_id += 1
@@ -86,4 +86,4 @@ def delete_task(task_id: int):
         return task
     
     tasks.remove(task)
-    return JSONResponse(status_code= 204, content= {})
+    return Response(status_code= 204)

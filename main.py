@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, Response
-from database import init_db, get_db_tasks, get_db_tasks_by_id
+from database import init_db, get_db_tasks, get_db_tasks_by_id, create_db_task
 
 app = FastAPI()
 
@@ -51,11 +51,7 @@ def create_tasks(task: dict):
     title = task.get("title")
     if not isinstance(title, str) or not title.strip():
         return JSONResponse(status_code= 400, content={"error" : "Bad Request"})
-    global curr_id 
-    curr_id += 1
-    new_task = {"id": curr_id, "title": title , "done": False}
-    tasks.append(new_task)
-    return JSONResponse(status_code= 201, content= new_task)
+    return JSONResponse(status_code= 201, content= create_db_task(task))
 
 @app.put("/tasks/{task_id}")
 def update_tasks(task_id: int, new_task: dict):

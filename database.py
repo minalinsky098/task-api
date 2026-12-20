@@ -22,6 +22,17 @@ def init_db():
         )
     conn.commit()
     conn.close()
+
+def create_db_task(task:dict):
+    conn = get_db_connection()
+    row = conn.execute("""
+                       INSERT INTO tasks(title)
+                       VALUES (?)
+                       RETURNING *
+                       """, (task["title"],)).fetchone()
+    conn.commit()
+    conn.close()
+    return return_tasks([row])[0]
     
 def get_db_tasks():
     conn = get_db_connection()
@@ -31,13 +42,6 @@ def get_db_tasks():
     conn.close()
     return return_tasks(rows)
 
-def return_tasks(rows: list):
-    return [{**dict(row), "done": bool(row["done"])} for row in rows]
-
-def convert_rows(records):
-    rows = [dict(record) for record in records]
-    return rows
-    
 def get_db_tasks_by_id(task_id: int):
     conn = get_db_connection()
     row = conn.execute("""
@@ -46,4 +50,12 @@ def get_db_tasks_by_id(task_id: int):
                        """, (task_id,)).fetchone()
     conn.close()
     return return_tasks([row])[0] if row else None
+
+def return_tasks(rows: list):
+    return [{**dict(row), "done": bool(row["done"])} for row in rows]
+
+def convert_rows(records):
+    rows = [dict(record) for record in records]
+    return rows
+
     

@@ -1,23 +1,27 @@
-import sqlite3
+import os
+
+import psycopg
+from dotenv import load_dotenv
+from psycopg.rows import dict_row
+
+load_dotenv()
 
 def get_db_connection():
-    conn = sqlite3.connect("tasks.db")
-    conn.row_factory = sqlite3.Row
-    return conn
+    return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
 
 def init_db():
     conn = get_db_connection()
     conn.execute("""
                  CREATE TABLE IF NOT EXISTS tasks(
-                    id INTEGER PRIMARY KEY AUTOINCREMENT, 
+                    id SERIAL PRIMARY KEY, 
                     title TEXT NOT NULL,
                     done BOOLEAN NOT NULL DEFAULT False 
                  )
                  """)
-    count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+    count = conn.execute("SELECT COUNT(*) AS count FROM tasks").fetchone()["count"]
     if count == 0:
-        conn.executemany(
-            "INSERT INTO tasks (title, done) VALUES (?, ?)",
+        conn.cursor().executemany(
+            "INSERT INTO tasks (title, done) VALUES (%s, %s)",
             [("clean house", False), ("wash dishes", True), ("code overnight", True)],
         )
     conn.commit()
@@ -25,7 +29,7 @@ def init_db():
     
 def delete_db_task(task_id: int):
     conn = get_db_connection()
-    row = conn.execute("DELETE FROM tasks WHERE id = ? RETURNING *", (task_id,)).fetchone()
+    row = conn.execute("DELETE FROM tasks WHERE id = %s RETURNING *", (task_id,)).fetchone()
     conn.commit()
     conn.close()
     return return_tasks([row])[0] if row else None
@@ -34,8 +38,8 @@ def update_db_task(task_id: int, task: dict):
     conn = get_db_connection()
     row = conn.execute("""
                        UPDATE tasks
-                       SET title = COALESCE(?, title), done = COALESCE(?, done)
-                       WHERE id = ?
+                       SET title = COALESCE(%s, title), done = COALESCE(%s, done)
+                       WHERE id = %s
                        RETURNING *
                        """, (task.get("title"), task.get("done"), task_id)).fetchone()
     conn.commit()
@@ -46,7 +50,7 @@ def create_db_task(task:dict):
     conn = get_db_connection()
     row = conn.execute("""
                        INSERT INTO tasks(title)
-                       VALUES (?)
+                       VALUES (%s)
                        RETURNING *
                        """, (task["title"],)).fetchone()
     conn.commit()
@@ -65,7 +69,7 @@ def get_db_tasks_by_id(task_id: int):
     conn = get_db_connection()
     row = conn.execute("""
                        SELECT * FROM tasks
-                       WHERE id = (?)
+                       WHERE id = (%s)
                        """, (task_id,)).fetchone()
     conn.close()
     return return_tasks([row])[0] if row else None

@@ -1,22 +1,41 @@
 # Task API
 
-A small to-do list API built with FastAPI for the FlyRank Backend AI Engineering track (BE-01 and BE-02). It supports full CRUD on tasks, which are stored in SQLite, so they survive a server restart.
+A small to-do list API built with FastAPI for the FlyRank Backend AI Engineering track (BE-01, BE-02 and BE-04). It supports full CRUD on tasks, which are stored in Postgres. The app and the database run together in Docker, and the data survives restarting both.
 
-## Run it
+## Running with Docker
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/) installed. From the project folder:
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) running.
 
-```sh
-uv run fastapi dev main.py
-```
+1. Copy `.env.example` to `.env` and set your own password.
+2. Run `docker compose up -d --build`.
+3. Open <http://127.0.0.1:8000/docs>.
 
-`uv run` creates the virtual environment and installs the pinned dependencies from `uv.lock` the first time, then starts the server at <http://localhost:8000>. Interactive docs are at <http://localhost:8000/docs>.
+This starts two containers: `db` runs Postgres 17 and keeps its data in the `pgdata` volume, and `app` runs the API, built from the `Dockerfile`.
 
-## Database
+To run the app outside Docker instead, for example with auto-reload while coding, start only the database with `docker compose up -d db`, then run `uv run fastapi dev main.py`. The app then connects with the `DATABASE_URL` in `.env`.
 
-Tasks are stored in SQLite. I chose it because it needs no separate server or installation: the whole database is one file, and Python supports it out of the box.
+## Moving from SQLite to Postgres
 
-The file is `tasks.db`, in the project folder. The app creates it on the first start, along with the `tasks` table, and adds three example tasks if the table is empty. It's in `.gitignore`, so every clone starts with its own database.
+Only `database.py` changed. Its functions kept the same names, arguments and return values, so `main.py` (the routes and validation) is unchanged. There is no separate repository class: the functions in `database.py` are the interface the routes call.
+
+The changes inside `database.py`:
+
+- It connects with psycopg, using `DATABASE_URL` from `.env`.
+- `id` is `SERIAL` instead of `INTEGER AUTOINCREMENT`.
+- Query placeholders are `%s` instead of `?`.
+
+## Persistence check
+
+1. Created a task called "restart check" with `POST /tasks`.
+2. Ran `docker compose down`, which removed both containers but kept the volume.
+3. Ran `docker compose up -d`, which created new containers.
+4. `GET /tasks` still returned "restart check" with id 4.
+
+## Earlier version: SQLite
+
+For BE-02, tasks were stored in SQLite. I chose it because it needs no separate server or installation: the whole database is one file, and Python supports it out of the box.
+
+The file was `tasks.db`, in the project folder. The app created it on the first start, along with the `tasks` table, and added three example tasks if the table was empty. The Postgres version does the same seeding.
 
 All the SQL is in `database.py`. For example, this query lists the completed tasks:
 
